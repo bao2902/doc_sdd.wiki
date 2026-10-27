@@ -1,4 +1,8 @@
 
+## Templates
+
+### Snowflake Table Template
+
 sdd_3\templates\snowflake_ddl.j2
 
 ```sql
@@ -14,6 +18,8 @@ CREATE TRANSIENT TABLE IF NOT EXISTS {{ snowflake.database }}.{{ snowflake.schem
 )
 COMMENT = 'Table auto-generated via Spec-Driven Development (SDD) for {{ pipeline.name }}';
 ```
+
+## AWS Glue ETL Job Template
 
 sdd_3\templates\glue_script.j2
 
@@ -59,6 +65,48 @@ df_final.write.mode("overwrite").parquet("{{ aws.s3_target_path }}")
 job.commit()
 ```
 
+### Terraform Template
+
+sdd_3\templates\terraform_main.j2
+
+```tf
+# AWS Glue Job Infrastructure
+resource "aws_glue_job" "pipeline_job" {
+  name     = "{{ pipeline.name }}"
+  role_arn = "arn:aws:iam::123456789012:role/AWSGlueServiceRole"
+
+  command {
+    script_location = "s3://{{ aws.s3_bucket }}/{{ aws.s3_script_key }}"
+    python_version  = "3"
+  }
+
+  default_arguments = {
+    "--enable-metrics" = "true"
+    "--job-language"    = "python"
+  }
+
+  glue_version = "4.0"
+  worker_type  = "G.1X"
+  number_of_workers = 2
+}
+
+# Snowflake Infrastructure via Terraform Provider
+resource "snowflake_table" "target_table" {
+  database = "{{ snowflake.database }}"
+  schema   = "{{ snowflake.schema }}"
+  name     = "{{ snowflake.table_name }}"
+
+{% for col in schema %}
+  column {
+    name = "{{ col.name | upper }}"
+    type = "{{ col.sf_type }}"
+  }
+{% endfor %}
+}
+```
+
+## Pipeline Specification
+
 sdd_3\pipeline_spec.yaml
 
 ```yml
@@ -99,6 +147,8 @@ transformations:
   - type: "add_timestamp"
     name: "processed_at"
 ```
+
+## Compile All
 
 sdd_3\compile_all.py
 

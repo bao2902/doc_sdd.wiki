@@ -1,0 +1,154 @@
+
+sdd_3\templates\snowflake_ddl.j2
+
+```sql
+-- Snowflake Target Table DDL Definition
+CREATE DATABASE IF NOT EXISTS {{ snowflake.database }};
+CREATE SCHEMA IF NOT EXISTS {{ snowflake.database }}.{{ snowflake.schema }};
+
+CREATE TRANSIENT TABLE IF NOT EXISTS {{ snowflake.database }}.{{ snowflake.schema }}.{{ snowflake.table_name }} (
+{% for col in schema %}
+    {{ col.name | upper }} {{ col.sf_type }}{% if not loop.last %},{% endif %}
+
+{% endfor %}
+)
+COMMENT = 'Table auto-generated via Spec-Driven Development (SDD) for {{ pipeline.name }}';
+```
+
+sdd_3\templates\glue_script.j2
+
+```py
+import sys
+from awsglue.transforms import *
+from awsglue.utils import getResolvedOptions
+from pyspark.context import SparkContext
+from awsglue.context import GlueContext
+from awsglue.job import Job
+from pyspark.sql import functions as F
+
+args = getResolvedOptions(sys.argv, ['JOB_NAME'])
+sc = SparkContext()
+glueContext = GlueContext(sc)
+spark = glueContext.spark_session
+job = Job(glueContext)
+job.init(args['JOB_NAME'], args)
+
+# Load Source
+df = spark.read.format("parquet").load("s3://{{ aws.s3_bucket }}/raw/orders/")
+
+# Transformations
+{% for transform in transformations %}
+{% if transform.type == 'filter' %}
+df = df.filter("{{ transform.condition }}")
+{% elif transform.type == 'add_timestamp' %}
+df = df.withColumn("{{ transform.name }}", F.current_timestamp())
+{% endif %}
+{% endfor %}
+
+# Enforce Schema
+df_final = df.select(
+{% for col in schema %}
+    F.col("{{ col.name }}").cast("{{ col.type }}"){% if not loop.last %},{% endif %}
+
+{% endfor %}
+)
+
+# Load Target
+df_final.write.mode("overwrite").parquet("{{ aws.s3_target_path }}")
+
+job.commit()
+```
+
+sdd_3\pipeline_spec.yaml
+
+```yml
+pipeline:
+  name: "stg_orders_pipeline"
+  environment: "dev"
+
+aws:
+  s3_bucket: "my-company-data-lake-dev"
+  s3_script_key: "scripts/stg_orders_pipeline.py"
+  s3_target_path: "s3://my-company-data-lake-dev/curated/orders/"
+
+snowflake:
+  database: "ANALYTICS_DEV"
+  schema: "STAGING"
+  table_name: "STG_ORDERS"
+
+schema:
+  - name: "order_id"
+    type: "string"
+    sf_type: "VARCHAR(50)"
+  - name: "customer_id"
+    type: "string"
+    sf_type: "VARCHAR(50)"
+  - name: "amount"
+    type: "double"
+    sf_type: "NUMBER(38,2)"
+  - name: "status"
+    type: "string"
+    sf_type: "VARCHAR(20)"
+  - name: "processed_at"
+    type: "timestamp"
+    sf_type: "TIMESTAMP_NTZ"
+
+transformations:
+  - type: "filter"
+    condition: "status != 'CANCELLED' AND amount > 0"
+  - type: "add_timestamp"
+    name: "processed_at"
+```
+
+sdd_3\compile_all.py
+
+```py
+from pathlib import Path
+import yaml
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
+
+def compile_sdd_pipeline():
+    # Anchor paths to the directory containing compile_all.py
+    base_dir = Path(__file__).resolve().parent
+    
+    spec_path = base_dir / "pipeline_spec.yaml"
+    template_dir = base_dir / "templates"
+    output_dir = base_dir / "dist"
+    output_dir.mkdir(exist_ok=True)
+
+    # 1. Parse YAML Spec
+    with open(spec_path, "r", encoding="utf-8") as f:
+        spec = yaml.safe_load(f)
+
+    # 2. Setup Jinja2 Engine
+    env = Environment(
+        loader=FileSystemLoader(template_dir),
+        undefined=StrictUndefined,
+        trim_blocks=True,
+        lstrip_blocks=True
+    )
+
+    # 3. Map Templates to Output File Targets
+    generation_targets = {
+        "glue_script.j2": output_dir / "glue_job.py",
+        "snowflake_ddl.j2": output_dir / "snowflake_setup.sql",
+        "terraform_main.j2": output_dir / "main.tf",
+    }
+
+    # 4. Render All Target Artifacts
+    for template_name, output_file in generation_targets.items():
+        template = env.get_template(template_name)
+        rendered_content = template.render(**spec)
+        
+        with open(output_file, "w", encoding="utf-8") as f:
+            f.write(rendered_content)
+        print(f"Generated: {output_file}")
+
+if __name__ == "__main__":
+    compile_sdd_pipeline()
+```
+
+
+
+
+

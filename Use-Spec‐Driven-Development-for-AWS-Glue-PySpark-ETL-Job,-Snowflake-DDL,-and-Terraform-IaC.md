@@ -14,7 +14,12 @@ Spec-Driven Development (SDD) is a software engineering and architecture methodo
 3. Multi-Stack Synchronization
 * Because multiple downstream layers are compiled from the exact same spec, changes made to the spec propagate uniformly across all layers (e.g., Python code, SQL DDLs, and Terraform configurations).
 
-# SDD
+## Jinja2
+
+Jinja2 is a popular, fast, and feature-rich templating engine for Python. It allows you to create static text files (such as HTML, SQL, Python, YAML, or Markdown) dynamically by injecting variables, applying logic (like loops and conditionals), and using custom formatting tools directly inside predefined template files.
+* Instead of hardcoding values into your files or writing complex string concatenations in Python, Jinja2 lets you define a standard blueprint containing static text alongside dynamic markers. At runtime, Jinja2 evaluates these markers using a data context (like a Python dictionary or loaded YAML file) and outputs the rendered text file.
+
+# Use Spec-Driven Development for AWS Glue PySpark ETL Job, Snowflake DDL, and Terraform IaC
 
 ## Components
 

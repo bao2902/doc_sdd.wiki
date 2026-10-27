@@ -3,7 +3,7 @@
 
 # SDD
 
-### Flow
+## Repository Structure
 
 ```text
                      +---------------------+
@@ -77,6 +77,7 @@ transformations:
 ## Blueprints
 
 Contains Jinja2 template files (.j2) embedded with placeholders and loops:
+templates\
 * glue_script.j2: Blueprint for AWS Glue PySpark ETL jobs.   
 * snowflake_ddl.j2: Blueprint for Snowflake database table DDL statements.   
 * terraform_main.j2: Blueprint for Infrastructure-as-Code (IaC) resource definitions.
@@ -185,7 +186,9 @@ resource "snowflake_table" "target_table" {
 }
 ```
 
-## Compile All
+## Compilation Engine
+
+The orchestration script that reads pipeline_spec.yaml, passes its parameters into each Jinja2 template in templates/, and renders the compiled code.
 
 sdd_3\compile_all.py
 
@@ -235,7 +238,8 @@ if __name__ == "__main__":
     compile_sdd_pipeline()
 ```
 
-Run Compile All
+**Run Compilation**
+
 ```log
 PS D:\Bao\sdd_project> & C:\Users\baovietnguyen\AppData\Local\Python\pythoncore-3.14-64\python.exe d:/Bao/sdd_project/sdd_3/compile_all.py
 Generated: D:\Bao\sdd_project\sdd_3\dist\glue_job.py
@@ -243,7 +247,13 @@ Generated: D:\Bao\sdd_project\sdd_3\dist\snowflake_setup.sql
 Generated: D:\Bao\sdd_project\sdd_3\dist\main.tf
 ```
 
-## Output
+## Output Build Directory
+
+Holds the generated, executable deployment artifacts output by compile_all.py:
+dist/
+* glue_job.py: Python script ready to run in AWS Glue.   
+* snowflake_setup.sql: SQL DDL ready to execute on Snowflake.   
+* main.tf: Terraform configuration ready to run via terraform apply. 
 
 ### Snowflake Output
 
@@ -264,6 +274,7 @@ COMMENT = 'Table auto-generated via Spec-Driven Development (SDD) for stg_orders
 ```
 
 ### AWS Glue ETL Job Output
+
 sdd_3\dist\glue_job.py
 ```py
 import sys
@@ -306,7 +317,6 @@ job.commit()
 ### Terraform Output
 
 sdd_3\dist\main.tf
-
 ```tf
 # AWS Glue Job Infrastructure
 resource "aws_glue_job" "pipeline_job" {

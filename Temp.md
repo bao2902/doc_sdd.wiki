@@ -29,9 +29,59 @@
 +---------------+       +---------------+       +---------------+
 ```
 
-## Templates
+## Input / Metadata Specification
 
-### Snowflake Table Template
+Acts as the single source of truth defining pipeline names, AWS bucket paths, Snowflake database target schemas, table structures, and transformation rules.
+
+sdd_3\pipeline_spec.yaml
+
+```yml
+pipeline:
+  name: "stg_orders_pipeline"
+  environment: "dev"
+
+aws:
+  s3_bucket: "my-company-data-lake-dev"
+  s3_script_key: "scripts/stg_orders_pipeline.py"
+  s3_target_path: "s3://my-company-data-lake-dev/curated/orders/"
+
+snowflake:
+  database: "ANALYTICS_DEV"
+  schema: "STAGING"
+  table_name: "STG_ORDERS"
+
+schema:
+  - name: "order_id"
+    type: "string"
+    sf_type: "VARCHAR(50)"
+  - name: "customer_id"
+    type: "string"
+    sf_type: "VARCHAR(50)"
+  - name: "amount"
+    type: "double"
+    sf_type: "NUMBER(38,2)"
+  - name: "status"
+    type: "string"
+    sf_type: "VARCHAR(20)"
+  - name: "processed_at"
+    type: "timestamp"
+    sf_type: "TIMESTAMP_NTZ"
+
+transformations:
+  - type: "filter"
+    condition: "status != 'CANCELLED' AND amount > 0"
+  - type: "add_timestamp"
+    name: "processed_at"
+```
+
+## Blueprints
+
+Contains Jinja2 template files (.j2) embedded with placeholders and loops:
+* glue_script.j2: Blueprint for AWS Glue PySpark ETL jobs.   
+* snowflake_ddl.j2: Blueprint for Snowflake database table DDL statements.   
+* terraform_main.j2: Blueprint for Infrastructure-as-Code (IaC) resource definitions.
+
+### Snowflake Blueprint
 
 sdd_3\templates\snowflake_ddl.j2
 
@@ -49,7 +99,7 @@ CREATE TRANSIENT TABLE IF NOT EXISTS {{ snowflake.database }}.{{ snowflake.schem
 COMMENT = 'Table auto-generated via Spec-Driven Development (SDD) for {{ pipeline.name }}';
 ```
 
-### AWS Glue ETL Job Template
+### AWS Glue PySpark ETL Job Blueprint
 
 sdd_3\templates\glue_script.j2
 
@@ -95,7 +145,7 @@ df_final.write.mode("overwrite").parquet("{{ aws.s3_target_path }}")
 job.commit()
 ```
 
-### Terraform Template
+### Terraform Blueprint
 
 sdd_3\templates\terraform_main.j2
 
@@ -133,51 +183,6 @@ resource "snowflake_table" "target_table" {
   }
 {% endfor %}
 }
-```
-
-## Input / Metadata Specification
-
-Acts as the single source of truth defining pipeline names, AWS bucket paths, Snowflake database target schemas, table structures, and transformation rules.
-
-sdd_3\pipeline_spec.yaml
-
-```yml
-pipeline:
-  name: "stg_orders_pipeline"
-  environment: "dev"
-
-aws:
-  s3_bucket: "my-company-data-lake-dev"
-  s3_script_key: "scripts/stg_orders_pipeline.py"
-  s3_target_path: "s3://my-company-data-lake-dev/curated/orders/"
-
-snowflake:
-  database: "ANALYTICS_DEV"
-  schema: "STAGING"
-  table_name: "STG_ORDERS"
-
-schema:
-  - name: "order_id"
-    type: "string"
-    sf_type: "VARCHAR(50)"
-  - name: "customer_id"
-    type: "string"
-    sf_type: "VARCHAR(50)"
-  - name: "amount"
-    type: "double"
-    sf_type: "NUMBER(38,2)"
-  - name: "status"
-    type: "string"
-    sf_type: "VARCHAR(20)"
-  - name: "processed_at"
-    type: "timestamp"
-    sf_type: "TIMESTAMP_NTZ"
-
-transformations:
-  - type: "filter"
-    condition: "status != 'CANCELLED' AND amount > 0"
-  - type: "add_timestamp"
-    name: "processed_at"
 ```
 
 ## Compile All

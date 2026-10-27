@@ -1,4 +1,34 @@
 
+# Concepts
+
+# SDD
+
+### Flow
+
+```text
+                     +---------------------+
+                     | pipeline_spec.yaml  | (Single Source of Truth)
+                     +----------+----------+
+                                |
+                                v
+                     +---------------------+
+                     |   compile_all.py    | (Jinja2 Generator Engine)
+                     +----------+----------+
+                                |
+        +-----------------------+-----------------------+
+        |                       |                       |
+        v                       v                       v
++---------------+       +---------------+       +---------------+
+| glue_script.j2|       |snowflake_ddl.j2|      |terraform_main.j2| (Templates)
++-------+-------+       +-------+-------+       +-------+-------+
+        |                       |                       |
+        v                       v                       v
++---------------+       +---------------+       +---------------+
+|  glue_job.py  |       |snowflake_setup|       |    main.tf    | (Generated Dist)
+|   (Python)    |       |     .sql      |       |  (Terraform)  |
++---------------+       +---------------+       +---------------+
+```
+
 ## Templates
 
 ### Snowflake Table Template
@@ -19,7 +49,7 @@ CREATE TRANSIENT TABLE IF NOT EXISTS {{ snowflake.database }}.{{ snowflake.schem
 COMMENT = 'Table auto-generated via Spec-Driven Development (SDD) for {{ pipeline.name }}';
 ```
 
-## AWS Glue ETL Job Template
+### AWS Glue ETL Job Template
 
 sdd_3\templates\glue_script.j2
 
@@ -105,7 +135,9 @@ resource "snowflake_table" "target_table" {
 }
 ```
 
-## Pipeline Specification
+## Input / Metadata Specification
+
+Acts as the single source of truth defining pipeline names, AWS bucket paths, Snowflake database target schemas, table structures, and transformation rules.
 
 sdd_3\pipeline_spec.yaml
 

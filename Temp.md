@@ -1,9 +1,22 @@
 
 # Concepts
 
+## Spec-Driven Development (SDD)
+
+Spec-Driven Development (SDD) is a software engineering and architecture methodology where a structured, machine-readable specification (often written in YAML or JSON) serves as the single source of truth to automatically drive, generate, and govern downstream artifacts—such as code, infrastructure, API contracts, database schemas, and documentation.
+* Rather than manually writing and maintaining identical logic, schema definitions, or models across multiple tools and languages, developers define what the system should look like in a central spec, and compilation scripts or engines automate how it is built.
+
+**Core Pillars of SDD**
+1. Single Source of Truth
+* All structural requirements—data types, field names, environment variables, validation rules, and transformation logic—are defined once in a central specification file.
+2. Automated Code Generation
+* Template engines (such as Jinja2, Mustache, or custom CLI generators) parse the spec and build deployment artifacts automatically.
+3. Multi-Stack Synchronization
+* Because multiple downstream layers are compiled from the exact same spec, changes made to the spec propagate uniformly across all layers (e.g., Python code, SQL DDLs, and Terraform configurations).
+
 # SDD
 
-## Repository Structure
+## Components
 
 ```text
                      +---------------------+
@@ -82,7 +95,7 @@ templates\
 * snowflake_ddl.j2: Blueprint for Snowflake database table DDL statements.   
 * terraform_main.j2: Blueprint for Infrastructure-as-Code (IaC) resource definitions.
 
-### Snowflake Blueprint
+### Snowflake DDL Blueprint
 
 sdd_3\templates\snowflake_ddl.j2
 
@@ -146,7 +159,7 @@ df_final.write.mode("overwrite").parquet("{{ aws.s3_target_path }}")
 job.commit()
 ```
 
-### Terraform Blueprint
+### Terraform IaC Blueprint
 
 sdd_3\templates\terraform_main.j2
 
@@ -238,7 +251,7 @@ if __name__ == "__main__":
     compile_sdd_pipeline()
 ```
 
-**Run Compilation**
+### Run Compilation
 
 ```log
 PS D:\Bao\sdd_project> & C:\Users\baovietnguyen\AppData\Local\Python\pythoncore-3.14-64\python.exe d:/Bao/sdd_project/sdd_3/compile_all.py
@@ -255,7 +268,7 @@ dist/
 * snowflake_setup.sql: SQL DDL ready to execute on Snowflake.   
 * main.tf: Terraform configuration ready to run via terraform apply. 
 
-### Snowflake Output
+### Snowflake DDL Output
 
 sdd_3\dist\snowflake_setup.sql
 ```sql
@@ -273,7 +286,7 @@ CREATE TRANSIENT TABLE IF NOT EXISTS ANALYTICS_DEV.STAGING.STG_ORDERS (
 COMMENT = 'Table auto-generated via Spec-Driven Development (SDD) for stg_orders_pipeline';
 ```
 
-### AWS Glue ETL Job Output
+### AWS Glue PySpark ETL Job Output
 
 sdd_3\dist\glue_job.py
 ```py
@@ -314,7 +327,7 @@ df_final.write.mode("overwrite").parquet("s3://my-company-data-lake-dev/curated/
 job.commit()
 ```
 
-### Terraform Output
+### Terraform IaC Output
 
 sdd_3\dist\main.tf
 ```tf

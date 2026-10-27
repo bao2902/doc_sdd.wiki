@@ -198,6 +198,139 @@ if __name__ == "__main__":
     compile_sdd_pipeline()
 ```
 
+Run Compile All
+```log
+PS D:\Bao\sdd_project> & C:\Users\baovietnguyen\AppData\Local\Python\pythoncore-3.14-64\python.exe d:/Bao/sdd_project/sdd_3/compile_all.py
+Generated: D:\Bao\sdd_project\sdd_3\dist\glue_job.py
+Generated: D:\Bao\sdd_project\sdd_3\dist\snowflake_setup.sql
+Generated: D:\Bao\sdd_project\sdd_3\dist\main.tf
+```
+
+## Output
+
+### Snowflake Output
+
+sdd_3\dist\snowflake_setup.sql
+```sql
+-- Snowflake Target Table DDL Definition
+CREATE DATABASE IF NOT EXISTS ANALYTICS_DEV;
+CREATE SCHEMA IF NOT EXISTS ANALYTICS_DEV.STAGING;
+
+CREATE TRANSIENT TABLE IF NOT EXISTS ANALYTICS_DEV.STAGING.STG_ORDERS (
+    ORDER_ID VARCHAR(50),
+    CUSTOMER_ID VARCHAR(50),
+    AMOUNT NUMBER(38,2),
+    STATUS VARCHAR(20),
+    PROCESSED_AT TIMESTAMP_NTZ
+)
+COMMENT = 'Table auto-generated via Spec-Driven Development (SDD) for stg_orders_pipeline';
+```
+
+### AWS Glue ETL Job Output
+sdd_3\dist\glue_job.py
+```py
+import sys
+from awsglue.transforms import *
+from awsglue.utils import getResolvedOptions
+from pyspark.context import SparkContext
+from awsglue.context import GlueContext
+from awsglue.job import Job
+from pyspark.sql import functions as F
+
+args = getResolvedOptions(sys.argv, ['JOB_NAME'])
+sc = SparkContext()
+glueContext = GlueContext(sc)
+spark = glueContext.spark_session
+job = Job(glueContext)
+job.init(args['JOB_NAME'], args)
+
+# Load Source
+df = spark.read.format("parquet").load("s3://my-company-data-lake-dev/raw/orders/")
+
+# Transformations
+df = df.filter("status != 'CANCELLED' AND amount > 0")
+df = df.withColumn("processed_at", F.current_timestamp())
+
+# Enforce Schema
+df_final = df.select(
+    F.col("order_id").cast("string"),
+    F.col("customer_id").cast("string"),
+    F.col("amount").cast("double"),
+    F.col("status").cast("string"),
+    F.col("processed_at").cast("timestamp")
+)
+
+# Load Target
+df_final.write.mode("overwrite").parquet("s3://my-company-data-lake-dev/curated/orders/")
+
+job.commit()
+```
+
+### Terraform Output
+
+sdd_3\dist\main.tf
+
+```tf
+# AWS Glue Job Infrastructure
+resource "aws_glue_job" "pipeline_job" {
+  name     = "stg_orders_pipeline"
+  role_arn = "arn:aws:iam::123456789012:role/AWSGlueServiceRole"
+
+  command {
+    script_location = "s3://my-company-data-lake-dev/scripts/stg_orders_pipeline.py"
+    python_version  = "3"
+  }
+
+  default_arguments = {
+    "--enable-metrics" = "true"
+    "--job-language"    = "python"
+  }
+
+  glue_version = "4.0"
+  worker_type  = "G.1X"
+  number_of_workers = 2
+}
+
+# Snowflake Infrastructure via Terraform Provider
+resource "snowflake_table" "target_table" {
+  database = "ANALYTICS_DEV"
+  schema   = "STAGING"
+  name     = "STG_ORDERS"
+
+  column {
+    name = "ORDER_ID"
+    type = "VARCHAR(50)"
+  }
+  column {
+    name = "CUSTOMER_ID"
+    type = "VARCHAR(50)"
+  }
+  column {
+    name = "AMOUNT"
+    type = "NUMBER(38,2)"
+  }
+  column {
+    name = "STATUS"
+    type = "VARCHAR(20)"
+  }
+  column {
+    name = "PROCESSED_AT"
+    type = "TIMESTAMP_NTZ"
+  }
+}
+```
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

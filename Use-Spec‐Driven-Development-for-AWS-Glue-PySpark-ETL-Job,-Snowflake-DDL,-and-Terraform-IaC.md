@@ -24,9 +24,6 @@ Jinja2 is a popular, fast, and feature-rich templating engine for Python. It all
 ## File Structure
 
 ```text
-# File Structure & Component Explanation
-
-```text
 sdd_3/
 ├── dist/                          # Generated Build Output Directory
 │   ├── glue_job.py                # Compiled AWS Glue PySpark ETL script
@@ -40,7 +37,7 @@ sdd_3/
 └── pipeline_spec.yaml             # Single Source of Truth configuration
 ```
 
-**Components**
+**Component Explanation**
 
 ```text
                      +---------------------+

@@ -40,7 +40,7 @@ sdd_3/
 └── pipeline_spec.yaml             # Single Source of Truth configuration
 ```
 
-## Components
+**Components**
 
 ```text
                      +---------------------+

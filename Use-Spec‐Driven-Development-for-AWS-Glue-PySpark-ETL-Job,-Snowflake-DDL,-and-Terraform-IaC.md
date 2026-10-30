@@ -21,6 +21,25 @@ Jinja2 is a popular, fast, and feature-rich templating engine for Python. It all
 
 # Use Spec-Driven Development for AWS Glue PySpark ETL Job, Snowflake DDL, and Terraform IaC
 
+## File Structure
+
+```text
+# File Structure & Component Explanation
+
+```text
+sdd_3/
+├── dist/                          # Generated Build Output Directory
+│   ├── glue_job.py                # Compiled AWS Glue PySpark ETL script
+│   ├── main.tf                    # Compiled Terraform IaC configuration
+│   └── snowflake_setup.sql        # Compiled Snowflake SQL DDL script
+├── templates/                     # Jinja2 Blueprints Directory
+│   ├── glue_script.j2             # Jinja2 template for AWS Glue ETL job
+│   ├── snowflake_ddl.j2           # Jinja2 template for Snowflake DDL
+│   └── terraform_main.j2          # Jinja2 template for Terraform IaC
+├── compile_all.py                 # Jinja2 compilation engine script
+└── pipeline_spec.yaml             # Single Source of Truth configuration
+```
+
 ## Components
 
 ```text
